@@ -1,6 +1,6 @@
 {
   "year": 2026,
-  "scraped_at": "2026-10-27T16:54:31.014048+00:00",
+  "scraped_at": "2026-12-15T00:21:35.324582+00:00",
   "teams": {
     "mercedes": {
       "base": "Brackley, United Kingdom",
@@ -18,7 +18,7 @@
     },
     "ferrari": {
       "base": "Maranello, Italy",
-      "principal": "Frédéric Vasseur",
+      "principal": "Benedetto Vigna",
       "chassis": "SF-26",
       "power_unit": "Ferrari",
       "founded": "1950"
