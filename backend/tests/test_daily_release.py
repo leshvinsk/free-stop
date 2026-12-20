@@ -13,12 +13,12 @@ SPEC.loader.exec_module(daily_release)
 
 
 class DailyReleaseTests(unittest.TestCase):
-    def test_release_day_uses_tag_time_when_tag_is_not_on_main(self):
+    def test_release_day_uses_tag_time_when_tag_is_not_on_main(self) -> None:
         day = daily_release.dt.date(2026, 12, 2)
         window = "feat: recover releases<<BODY>><<END>>feat: recover releases<<BODY>><<END>>"
         commands = []
 
-        def fake_git(*args):
+        def fake_git(*args: str) -> str:
             commands.append(args)
             if args[:2] == ("rev-list", "-1"):
                 return "target"
