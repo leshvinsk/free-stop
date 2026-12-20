@@ -74,11 +74,33 @@ def commits(since: str, until: str) -> list[tuple[str, str]]:
     # str.strip() treats the ASCII separator characters as whitespace, so use marker strings
     log_format = "--format=%s<<BODY>>%b<<END>>"
     raw = git("log", "--no-merges", "--reverse", log_format, f"{since}..{until}")
+    return parse_commits(raw)
+
+
+def commits_in_window(since: str, until: str, target: str) -> list[tuple[str, str]]:
+    """Subject and body of changes on main within a time window."""
+    log_format = "--format=%s<<BODY>>%b<<END>>"
+    raw = git(
+        "log",
+        "--no-merges",
+        "--reverse",
+        log_format,
+        f"--since={since}",
+        f"--before={until}",
+        target,
+    )
+    return parse_commits(raw)
+
+
+def parse_commits(raw: str) -> list[tuple[str, str]]:
     changes = []
+    seen: set[tuple[str, str]] = set()
     for entry in raw.split("<<END>>"):
         subject, _, body = entry.partition("<<BODY>>")
-        if subject.strip():
-            changes.append((subject.strip(), body.strip()))
+        change = (subject.strip(), body.strip())
+        if change[0] and change not in seen:
+            seen.add(change)
+            changes.append(change)
     return changes
 
 
@@ -133,10 +155,14 @@ def release_day(
     if not target or is_ancestor(target, previous_sha):
         print(f"{day}: nothing new reached main since {previous}.")
         return None
-    if not is_ancestor(previous_sha, target):
-        sys.exit(f"{previous} is not in main's history before {day}. Release earlier days first.")
-
-    changes = commits(previous_sha, target)
+    if is_ancestor(previous_sha, target):
+        changes = commits(previous_sha, target)
+    else:
+        # Tags may predate a rebase or merge strategy and no longer be reachable
+        # from main. Fall back to the tag time rather than falsely requiring the
+        # tag commit to be an ancestor of main.
+        previous_time = git("log", "-1", "--format=%cI", previous)
+        changes = commits_in_window(previous_time, end_of_day, target)
     tag = next_version(current, changes, bump)
     title = f"Free Stop {tag} ({day:%d %b %Y})"
     body = notes(day, previous, tag, changes, repo)
